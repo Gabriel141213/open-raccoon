@@ -1,0 +1,14 @@
+Look for new work in the GitHub repository OWNER/REPO.
+
+List its open issues:
+curl -sS -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/OWNER/REPO/issues?state=open&per_page=50"
+
+Skip entries that have a "pull_request" field. For every remaining issue that asks for a concrete change to the code or docs, call the open-raccoon propose_task tool with:
+- title: a short task title based on the issue
+- description: the issue body
+- source: "GitHub issues"
+- source_ref: the issue's html_url
+- repository: "OWNER/REPO"
+
+Open Raccoon ignores issues it already has, so proposing the same issue again is safe.
+Do not clone the repository or change any code in this run. Finish with one line: how many issues you proposed.

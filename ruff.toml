@@ -1,0 +1,18 @@
+target-version = "py314"
+line-length = 110
+src = ["src", "tests"]
+extend-exclude = ["frontend"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "PL", "RUF", "ASYNC", "S"]
+# PLR0913/PLR0917: constructor injection and MCP tool signatures need many parameters.
+ignore = ["PLR0913", "PLR0917", "PLR2004", "S101"]
+
+[lint.mccabe]
+max-complexity = 8
+
+[lint.pylint]
+max-nested-blocks = 2
+
+[lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "PLR0915"]

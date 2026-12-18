@@ -1,0 +1,7 @@
+[user]
+	name = OpenClaw (Open Raccoon)
+	email = openclaw-raccoon@users.noreply.github.com
+[credential "https://github.com"]
+	helper = "!f() { echo username=x-access-token; echo \"password=$GITHUB_TOKEN\"; }; f"
+[init]
+	defaultBranch = main

@@ -1,0 +1,40 @@
+{
+  // Open Raccoon test deployment. Secrets come from the container environment.
+  gateway: {
+    mode: "local",
+    bind: "loopback",
+    port: 18789,
+    auth: { mode: "token", token: "${OPENCLAW_GATEWAY_TOKEN}" },
+  },
+  discovery: { mdns: { mode: "off" } },
+  hooks: {
+    enabled: true,
+    token: "${OPENCLAW_HOOK_TOKEN}",
+    path: "/hooks",
+    allowedAgentIds: ["main"],
+    allowRequestSessionKey: true,
+    // "hook:" is required for runs that name no session; Open Raccoon always uses "raccoon:".
+    allowedSessionKeyPrefixes: ["raccoon:", "hook:"],
+  },
+  mcp: {
+    servers: {
+      "open-raccoon": {
+        url: "http://127.0.0.1:8100/mcp",
+        transport: "streamable-http",
+        headers: { Authorization: "Bearer ${RACCOON_MCP_TOKEN}" },
+      },
+    },
+  },
+  agents: {
+    defaults: {
+      workspace: "~/.openclaw/workspace",
+      timeoutSeconds: 3600,
+      // Claude Code (claude-cli backend) is the AI for every agent turn.
+      model: { primary: "anthropic/claude-sonnet-5" },
+      models: {
+        "anthropic/claude-sonnet-5": { agentRuntime: { id: "claude-cli" } },
+        "anthropic/*": { agentRuntime: { id: "claude-cli" } },
+      },
+    },
+  },
+}

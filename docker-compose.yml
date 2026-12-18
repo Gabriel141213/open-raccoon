@@ -1,0 +1,24 @@
+name: open-raccoon
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: raccoon-postgres
+    environment:
+      POSTGRES_USER: raccoon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-raccoon-dev}
+      POSTGRES_DB: raccoon
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - raccoon-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raccoon -d raccoon"]
+      interval: 3s
+      retries: 20
+    mem_limit: 512m
+    restart: unless-stopped
+
+volumes:
+  raccoon-pg:
+    name: raccoon-pg

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Raccoon architecture</title>
+<meta name="claude:search" content="Architecture page for Open Raccoon, a task board where OpenClaw does the work and Open Raccoon keeps the state. Intake runs as an OpenClaw job. Shows the flow, statuses, MCP tools, how updates stay on the right task, the Python stack, and a clickable mockup of the board, task, sources and settings screens. Light cards, dark side navigation with a small raccoon logo. Also: system design, product mock, tech overview.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10161d);--band:light-dark(#EDF0F2,#17202A);--ink:light-dark(#17202A,#E8EDF1);--soft:light-dark(#4B5864,#AAB6C1);--line:light-dark(#CBD3DA,#3A4856);--blue:light-dark(#1F4FD8,#8FB0FF);--wash:light-dark(#E4EBFF,#1D2F5C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.band>*{max-width:1240px;margin-inline:auto}.tint{background:var(--band)}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin-block:0 14px}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin-block:0 14px}h3{font-size:16px;margin:0 0 4px}
+.page p{margin-block:0 12px}.page p,.page li{text-wrap:pretty}.lead{font-size:19px;line-height:1.45}.lead,.read{max-width:1240px}.lead span,.read span{display:block;max-width:68ch}
+.soft{color:var(--soft)}code,.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.9em;overflow-wrap:anywhere}
+figure{margin:28px auto 0}figcaption{font-size:14px;color:var(--soft);margin-top:10px}.scroll{overflow-x:auto}.scroll svg{display:block;width:100%;min-width:900px;height:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px}
+.flow{list-style:none;padding:0;margin-block:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:18px}.flow li{border-top:4px solid var(--blue);padding-top:10px}.flow li.you{border-color:#D9650F}
+table{width:100%;border-collapse:collapse}th,td{text-align:start;vertical-align:top;padding:11px 16px 11px 0;border-top:1px solid var(--line)}thead th{border:0;font-size:14px;color:var(--soft);font-weight:500}tbody th{font-weight:600;width:24%}
+.page ul{padding-inline-start:20px;margin-block:0}.page li+li{margin-top:5px}.flow li+li{margin-top:0!important}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack th,.stack td{border:0;padding:2px 0;width:auto}}
+
+/* mockup: always light, same in both themes */
+#app{color-scheme:light;max-width:1440px;display:flex;background:#EDF0F2;color:#17202A;font-size:14px;line-height:1.45;border:1px solid #AEB8C1;border-radius:12px;overflow:hidden;min-height:820px;position:relative}
+#app nav{flex:0 0 208px;background:#17202A;color:#C9D2DA;padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+#app .brand{color:#fff;font-size:19px;font-weight:700;padding:0 4px 18px;display:flex;align-items:center;gap:8px;white-space:nowrap}#app .logo{width:28px;height:28px;flex:none}
+#app button,#app input,#app select,#app textarea{font:inherit;color:inherit}
+#app button{cursor:pointer}#app :focus-visible{outline:3px solid #7FA0FF;outline-offset:1px}
+#app nav button{min-height:44px;border:0;border-radius:6px;background:none;text-align:start;padding:0 12px;color:#C9D2DA;display:flex;align-items:center;justify-content:space-between}
+#app nav button:hover{background:#222E3A}#app nav button[aria-current]{background:#2C3946;color:#fff;font-weight:600}
+.n{background:#D9650F;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:600}.engine{margin-top:20px;border-top:1px solid #3A4856;padding:14px 12px 0;font-size:13px}.engine b{color:#fff;display:block}
+#view{flex:1;padding:26px;display:flex;flex-direction:column;gap:20px}
+#app h3{font-size:26px;line-height:1.2;margin:0;letter-spacing:-.01em}#app h4{font-size:15px;margin:0}#app p{margin:0}
+.g{color:#56636F}.s{font-size:13px}.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end}
+.b{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #AEB8C1!important;background:#fff;font-weight:600!important}.b:hover{background:#F4F6F8}.b.p{background:#1F4FD8;border-color:#1F4FD8!important;color:#fff!important}.b.p:hover{background:#163BA3}
+.row{display:flex;flex-wrap:wrap;gap:8px}.card{background:#fff;border:1px solid #D5DBE0;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px}.card.w{border:2px solid #D9650F}
+.card .m{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#56636F}.card b{font-weight:600}.st{font-size:13px;font-weight:500;color:#1F4FD8}.st.o{color:#9A3D06}.st.k{color:#1D6B45}.st.r{color:#A3261C}
+.board{display:grid;grid-template-columns:minmax(250px,1.25fr) 3fr;gap:20px;align-items:start}.left{display:flex;flex-direction:column;gap:16px}.pile{background:#DDE3E8;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card.x{border:2px solid #A3261C}.tree{font:14px/1.6 'IBM Plex Mono',monospace;background:var(--band);border-radius:8px;padding:16px;margin:0;overflow-x:auto}.lane{display:flex;flex-direction:column;gap:10px}.lane header{border-bottom:2px solid #17202A;padding-bottom:7px}
+.link{border:0;background:none;padding:0;text-align:start;font-weight:600!important;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#AEB8C1}.link:hover{color:#1F4FD8!important}
+.q{flex-direction:row;gap:10px;align-items:center}.q .num{font:500 17px 'IBM Plex Mono',monospace;width:18px}.q>div{flex:1}.ic{width:44px;height:44px;flex:none;border:1px solid #D5DBE0;border-radius:6px;background:#fff;display:grid;place-items:center}
+.steps{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}.steps li{flex:1 1 110px;border-top:4px solid #1F4FD8;padding-top:8px;margin:0!important}.steps li:last-child{border-color:#D9650F}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}.side{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.col{display:flex;flex-direction:column;gap:16px}
+.panel{background:#fff;border:1px solid #D5DBE0;border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:14px}.diff{font:13px/1.6 'IBM Plex Mono',monospace;overflow-x:auto;margin:0 -18px;border-block:1px solid #E3E8EB}.diff div{white-space:pre;padding:2px 18px;min-width:max-content}.diff .d{background:#FFE9D6}.diff .a{background:#DCE6FF}
+.log{list-style:none;margin:0;padding:0}.log li{display:grid;grid-template-columns:46px 84px 1fr;gap:10px;padding:9px 0;border-top:1px solid #E3E8EB;margin:0!important}.log b{font-weight:600}
+.msg{border-radius:8px;padding:9px 12px;background:#EDF0F2}.msg.me{background:#DCE6FF}.msg b{display:block;font-size:12px;color:#46525D}
+#app label.f{display:flex;flex-direction:column;gap:5px;font-weight:600}#app .f>*:not(span){font-weight:400}#app input:not([type=checkbox]):not([type=radio]),#app select,#app textarea{width:100%;min-height:44px;border:1px solid #AEB8C1;border-radius:6px;background:#fff;padding:0 12px}#app textarea{padding:11px 12px;font:13px/1.6 'IBM Plex Mono',monospace;resize:vertical}
+.pick{text-align:start;background:#fff;border:2px solid #D5DBE0;border-radius:8px;padding:11px 14px;min-height:60px}.pick[aria-pressed=true]{border-color:#1F4FD8}.pick b{display:block;font-size:15px}.pick .m{display:flex;justify-content:space-between;gap:8px}
+.ck{display:flex;gap:12px;align-items:center;min-height:44px;border-top:1px solid #E3E8EB;cursor:pointer}.ck input{width:20px;height:20px;accent-color:#1F4FD8;flex:none;margin:0}.ck span:nth-child(2){flex:1;font-weight:500}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px}
+.eg{background:#EDF0F2;border-radius:8px;padding:14px}#say{position:absolute;right:20px;bottom:20px;background:#17202A;color:#fff;border-radius:6px;padding:11px 16px;font-weight:500}#say:empty{display:none}
+@media(max-width:1050px){.board,.two{grid-template-columns:minmax(0,1fr)}.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){#app{flex-direction:column}#app nav{flex:none;flex-direction:row;overflow-x:auto;padding:8px}#app nav button{flex:none;gap:8px}.engine,.brand .t{display:none}#app .brand{padding:0 8px;flex:none}#view{padding:16px}.lanes{grid-template-columns:minmax(0,1fr)}#app input,#app select,#app textarea{font-size:16px!important}.log li{grid-template-columns:46px 1fr}.log span:last-child{grid-column:2}}
+</style>
+</head>
+<body>
+<div class="page">
+<section class="band">
+<h1>Open Raccoon architecture</h1>
+<p class="lead"><span>OpenClaw does all the work. Open Raccoon keeps the board, the state and your approvals. Open Raccoon runs no AI.</span></p>
+<p class="read soft"><span>Version 2 proposal, 17 December 2026. Replaces the TypeScript MVP's own containers and Git service.</span></p>
+<figure>
+<div class="scroll"><svg viewBox="0 0 1120 430" role="img" aria-label="OpenClaw reads sources, proposes tasks and reports progress to Open Raccoon over MCP. Open Raccoon stores the state, shows the board, and starts each task in its own OpenClaw session through a webhook. OpenClaw opens the PR." font-family="IBM Plex Sans,sans-serif" fill="currentColor">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="300" y="20" width="300" height="390" rx="10" stroke-dasharray="5 5" opacity=".55"/><rect x="780" y="20" width="320" height="390" rx="10" stroke-dasharray="5 5" opacity=".55"/>
+<rect x="20" y="66" width="200" height="66" rx="8"/><rect x="20" y="300" width="200" height="66" rx="8"/>
+<rect x="320" y="66" width="260" height="66" rx="8"/><rect x="320" y="166" width="260" height="140" rx="8"/>
+</g>
+<g fill="var(--wash)" stroke="var(--blue)" stroke-width="2"><rect x="800" y="66" width="280" height="66" rx="8"/><rect x="800" y="160" width="280" height="62" rx="8"/><rect x="800" y="250" width="280" height="62" rx="8"/><rect x="800" y="330" width="280" height="62" rx="8"/></g>
+<g font-size="15" font-weight="600"><text x="316" y="46">OpenClaw</text><text x="796" y="46">Open Raccoon</text><text x="36" y="94">Sources</text><text x="36" y="328">GitHub</text><text x="336" y="94">Intake agent</text><text x="336" y="194">Task session</text><text x="816" y="94">MCP server</text><text x="816" y="186">Tasks in Postgres</text><text x="816" y="276">Dispatcher</text><text x="816" y="356">Board</text></g>
+<g font-size="13" opacity=".8"><text x="36" y="115">Slack, Notion, issues</text><text x="36" y="349">Or any final target</text><text x="336" y="115">Scheduled job, finds tasks</text><text x="336" y="215">One per task: raccoon:T-126</text><text x="336" y="235">Codes with Claude Code, Codex</text><text x="336" y="255">or by itself</text><text x="336" y="275">Does the final action</text><text x="816" y="115">Checks each update's work token</text><text x="816" y="207">Status, history, stack</text><text x="816" y="297">Starts and finishes runs</text><text x="816" y="377">You approve, or it skips</text></g>
+<g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"><path d="M220 99H318"/><path d="M580 92H798"/><path d="M580 196H690V120H798"/><path d="M800 281H700V250H582"/><path d="M320 286H270V333H222"/><path d="M940 132V158"/><path d="M940 222V248"/><path d="M940 330V314"/></g>
+<g font-size="13"><text x="236" y="90">reads</text><text x="610" y="83">propose_task</text><text x="704" y="160">report_*</text><text x="608" y="270">webhook, session</text><text x="608" y="287">raccoon:T-126</text><text x="234" y="324">opens PR</text></g>
+</svg></div>
+<figcaption>Blue is Open Raccoon, the part we build. Arrows into Open Raccoon are MCP calls; arrows out are OpenClaw webhooks.</figcaption>
+</figure>
+</section>
+
+<section class="band tint">
+<h2>One task, start to finish</h2>
+<ol class="flow">
+<li><h3>Find</h3>An OpenClaw scheduled job reads a source and calls <code>propose_task</code>. The task enters the backlog.</li>
+<li class="you"><h3>Approve start</h3>Optional. Off, and it goes straight to the stack.</li>
+<li><h3>Work</h3>When a slot is free, Open Raccoon starts the task in its own OpenClaw session. OpenClaw reports progress.</li>
+<li class="you"><h3>Approve finish</h3>Optional. You see the result and approve or send it back with notes.</li>
+<li><h3>Finish</h3>Open Raccoon tells the same session to do the final action. OpenClaw opens the PR and reports done.</li>
+</ol>
+</section>
+
+<section class="band">
+<h2>Keeping OpenClaw on the right task</h2>
+<div class="cols">
+<div><h3>One session per task</h3><p>Open Raccoon starts every run with a fixed session name, <code>raccoon:T-126</code>. The task and its token are in the session's first message, so OpenClaw never has to remember which task it's on.</p></div>
+<div><h3>A work token per run</h3><p>Every update must carry the token from the current run. A wrong task id doesn't match it. Starting the task again replaces it, so a late update from an old session is refused.</p></div>
+<div><h3>Fixed moves</h3><p>Each update states the status it expects, and only allowed moves pass. Each has an idempotency key, so a retried call is applied once.</p></div>
+</div>
+<p class="read" style="margin-top:20px"><span><b>Stuck, never retried.</b> A task is marked stuck when no update arrives for 20 minutes. If OpenClaw's webhook can also report when the run ends, a run that ends without a final report is marked stuck right away. It stays stuck until you retry or cancel it, so nothing spends tokens on its own.</span></p>
+</section>
+
+<section class="band tint">
+<h2>Statuses</h2>
+<table class="stack"><thead><tr><th>Status</th><th>Set by</th><th>Next</th></tr></thead><tbody>
+<tr><th>Backlog</th><td><code>propose_task</code></td><td>Stack, or Rejected</td></tr>
+<tr><th>Stack</th><td>You, or automatic</td><td>Working, when a slot is free</td></tr>
+<tr><th>Working</th><td>Dispatcher</td><td>Ready, Stuck</td></tr>
+<tr><th>Ready</th><td><code>submit_result</code></td><td>Finishing, or back to Working with notes</td></tr>
+<tr><th>Finishing</th><td>You, or automatic</td><td>Done, Stuck</td></tr>
+<tr><th>Done</th><td><code>report_done</code></td><td>Nothing</td></tr>
+<tr><th>Stuck</th><td>Timer, or <code>report_failed</code></td><td>Your retry starts the same step again</td></tr>
+</tbody></table>
+</section>
+
+<section class="band">
+<h2>MCP tools for OpenClaw</h2>
+<table class="stack"><thead><tr><th>Tool</th><th>Does</th><th>Needs work token</th></tr></thead><tbody>
+<tr><th><code>propose_task</code></th><td>Adds a task. The same source link twice returns the existing task.</td><td>No</td></tr>
+<tr><th><code>get_task</code></th><td>Returns the task, your notes and the decision to act on.</td><td>Yes</td></tr>
+<tr><th><code>report_progress</code></th><td>A short note. Also counts as the heartbeat.</td><td>Yes</td></tr>
+<tr><th><code>submit_result</code></th><td>Summary, branch and links, then Ready.</td><td>Yes</td></tr>
+<tr><th><code>report_done</code></th><td>Final link, then Done.</td><td>Yes</td></tr>
+<tr><th><code>report_failed</code></th><td>Reason, then Stuck.</td><td>Yes</td></tr>
+</tbody></table>
+<p class="read soft" style="margin-top:14px"><span>OpenClaw connects with the OAuth login (DCR) the server already supports. Open Raccoon reaches OpenClaw through its <code>/hooks/agent</code> webhook and a hook token.</span></p>
+</section>
+
+<section class="band tint">
+<h2>What OpenClaw owns now</h2>
+<p class="read"><span>Credentials, coding engines, sandboxing and the final action all live in OpenClaw. Open Raccoon holds no GitHub or Claude token. The trade-off: the code safety the old containers gave depends on how you configure OpenClaw.</span></p>
+</section>
+
+<section class="band">
+<h2>Stack</h2>
+<table class="stack"><thead><tr><th>Part</th><th>Technology</th></tr></thead><tbody>
+<tr><th>Language</th><td>Python 3.14, managed with <code>uv</code></td></tr>
+<tr><th>API</th><td>FastAPI, Pydantic, server-sent events for live updates</td></tr>
+<tr><th>MCP</th><td>Official MCP Python SDK, mounted in FastAPI, with OAuth</td></tr>
+<tr><th>Database</th><td>PostgreSQL, SQLAlchemy 2, Alembic</td></tr>
+<tr><th>OpenClaw client</th><td>httpx</td></tr>
+<tr><th>Config and logs</th><td>pydantic-settings, structlog</td></tr>
+<tr><th>Tests and lint</th><td>pytest, testcontainers, ruff, pre-commit</td></tr>
+<tr><th>Frontend</th><td>React, Vite, Tailwind, rebuilt in the mockup's design</td></tr>
+</tbody></table>
+<h3 style="margin-top:24px">Code layout, from CLAUDE.md</h3>
+<pre class="tree">src/open_raccoon/
+  domain/         task, statuses, allowed moves, work token rules
+  application/    use cases (propose, approve, dispatch, report, mark stuck)
+    interfaces/   ITaskRepository, IOpenClawClient, IClock, IEventPublisher
+  infra/          Postgres, OpenClaw webhook client, settings
+  presentation/   FastAPI routes, MCP tools, SSE
+  main/composer/  the only place that builds the adapters</pre>
+</section>
+</div>
+
+<section class="band tint" style="padding-inline:max(2vw,12px)">
+<div class="page" style="max-width:1440px"><h2>Frontend mockup</h2><p class="soft">Based on the original Esteira mock. The side menu, approvals, stack and linked task all work. Sample data.</p></div>
+<div id="app"><nav aria-label="Mockup screens" id="nav"></nav><div id="view"></div><div id="say" role="status"></div></div>
+</section>
+
+<section class="band page">
+<div class="cols">
+<div><h2>In this version</h2><ul><li>Python rewrite of the server</li><li>Statuses, work tokens and the stuck timer</li><li>MCP tools and the OpenClaw webhook client</li><li>Optional approvals per source</li><li>Intake stays in OpenClaw: its job, prompt and schedule</li><li>Board, task, sources and settings screens</li></ul></div>
+<div><h2>Dropped from the MVP</h2><ul><li>Our task containers and egress proxy</li><li>Our Git service; OpenClaw opens PRs</li><li>Credentials in Open Raccoon</li></ul></div>
+<div><h2>Still to settle</h2><ul><li>Whether OpenClaw's webhook can stay open for a 30-minute run and report when it ends. If not, the 20-minute timer alone finds dead runs. A test with your OpenClaw settles it.</li><li>CLAUDE.md points to <code>.claude/rules/</code> files that don't exist in this project.</li></ul></div>
+</div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+let S={v:'board',src:0,tab:0,off:{},
+ back:[{id:'T-126',t:'Login button does nothing on mobile',f:'GitHub issue #88',r:'agenda-api',w:'Reproducible, 3 reports'},{id:'T-125',t:'Remove deprecated date helper',f:'Slack, #dev',r:'loja-web',w:'Asked by Ana in #dev'}],
+ q:[{id:'T-122',t:'Limit login attempts',f:'GitHub issue #81',r:'agenda-api'},{id:'T-123',t:'Date filter in history',f:'Notion',r:'agenda-api'}],
+ msgs:[['OpenClaw','Ready. The slot now uses the clinic time zone. Branch raccoon/t114-time-zone, 22 tests passed.'],['You','Add a test for daylight saving time.'],['OpenClaw','Added. Ready again.']]};
+const src=[
+ {n:'GitHub issues',k:'OpenClaw job',d:'Last proposal 12 min ago',every:'Every 30 minutes',p:'Propose a task when an issue describes a clear,\nreproducible problem.\n\nSkip questions, duplicates and issues with an open PR.',a:'Issue #88: "cant login on my phone, tapping does nothing"',b:'Login button does nothing on mobile',s:1,f:1},
+ {n:'Slack',k:'OpenClaw job',d:'Last proposal 2 h ago',every:'Every 15 minutes',p:'Propose a task when someone asks for a code change\nand names the repository or the screen.',a:'"can someone drop the old date helper in loja-web?"',b:'Remove deprecated date helper',s:1,f:0},
+ {n:'MCP',k:'create_task',d:'Tasks you send from Claude Code',every:'Immediately',p:'Use the title and description as written.',a:'create_task: Date filter in history',b:'Date filter in history',s:0,f:1}];
+const card=(id,f,t,r,st,c='',w='',link)=>`<article class="card ${w}"><div class="m"><span class="mono">${id}</span><span>${f}</span></div>${link?`<button class="link" data-go="task">${t}</button>`:`<b>${t}</b>`}<span class="mono s g">${r}</span><span class="st ${c}">${st}</span></article>`;
+const lane=(t,d,h)=>`<section class="lane"><header><h4>${t}</h4><span class="s g">${d}</span></header>${h}</section>`;
+const box=(id,label,on,hint)=>`<label class="ck"><input type="checkbox" data-ck="${id}" ${(S.off[id]??on)?'checked':''}><span>${label}<br><span class="s g" style="font-weight:400">${hint}</span></span></label>`;
+const wait=()=>S.back.length+1;
+const V={
+board:()=>`<div class="top"><div><h3>Board</h3><p class="g">${wait()} ${wait()==1?'item waits':'items wait'} for you</p></div></div>
+<div class="board"><div class="left"><section class="pile"><div><h4>Backlog</h4><span class="s g">Proposed by OpenClaw. These sources ask before work starts.</span></div>
+${S.back.map((p,i)=>`<article class="card w"><div class="m"><span class="mono">${p.id}</span><span>${p.f}</span></div><b>${p.t}</b><span class="mono s g">${p.r}</span><span class="s">${p.w}</span><div class="row"><button class="b p" data-ok="${i}">Approve</button><button class="b" data-no="${i}">Reject</button></div></article>`).join('')||'<p class="g">Nothing waiting.</p>'}</section>
+<section class="pile"><div><h4>Stack</h4><span class="s g">The top task starts when a slot is free.</span></div>
+${S.q.map((q,i)=>`<article class="card q"><span class="num">${i+1}</span><div><b>${esc(q.t)}</b><br><span class="s g">${q.f}, <span class="mono">${q.r}</span></span></div><button class="ic" data-up="${i}" aria-label="Move up: ${esc(q.t)}" ${i?'':'disabled style="opacity:.35"'}><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button></article>`).join('')}
+<form class="row" id="add"><input id="new" aria-label="New task" placeholder="Describe a task" style="flex:1 1 140px;width:auto"><button class="b">Add</button></form></section></div>
+<div class="lanes">${lane('Working','1 of 1 slots',card('T-121','GitHub issue #79','Cache the product list','loja-web','Running tests, 2 min ago'))}
+${lane('Ready','Approve to finish',card('T-114','Manual','Fix time zone in bookings','agenda-api','Approve to open the PR','o','w',1))}
+${lane('Stuck','Waits for you',card('T-107','Slack, #bugs','Move reports to the new queue','pagamentos','No update for 20 min','r','x'))}
+${lane('Done','Last 7 days',card('T-109','MCP','Validate CPF on sign-up','loja-web','PR #476','k')+card('T-108','GitHub issue #70','Paginate the orders API','agenda-api','PR #474','k'))}</div></div>`,
+task:()=>`<div class="top"><div><button class="link s" data-go="board">Back to board</button><h3 style="margin-top:6px">Fix time zone in bookings</h3><p class="mono s g">T-114, agenda-api, session raccoon:T-114</p></div><div class="row"><button class="b" data-say="Notes go to the same session. The task goes back to Working.">Send back</button><button class="b p" data-say="Sent to OpenClaw: open the PR">Approve and finish</button></div></div>
+<ol class="steps">${[['Proposed','Manual'],['Approved','By you'],['Working','2 runs'],['Ready','22 tests passed'],['Finish','Open a PR']].map(x=>`<li><b>${x[0]}</b><br><span class="s g">${x[1]}</span></li>`).join('')}</ol>
+<div class="two"><div class="col"><section class="panel"><div class="row" role="tablist">${['Result','Updates'].map((t,i)=>`<button class="b" role="tab" aria-selected="${S.tab==i}" data-tab="${i}" style="${S.tab==i?'border-color:#1F4FD8!important;color:#1F4FD8':''}">${t}</button>`).join('')}</div>
+${S.tab?`<ol class="log">${[['14:02','You','Approved the task'],['14:03','Open Raccoon','Started session raccoon:T-114, run 1'],['14:09','OpenClaw','Running tests, 14 of 22'],['14:12','OpenClaw','Submitted the result'],['14:20','Open Raccoon','Refused an update: work token from another task'],['14:31','OpenClaw','Submitted the result, run 2']].map(l=>`<li><span class="mono s g">${l[0]}</span><b>${l[1]}</b><span>${l[2]}</span></li>`).join('')}</ol>`:
+`<p>The booking slot now uses the clinic time zone instead of the server's. Added tests for daylight saving time.</p><div class="pair"><div><span class="s g">Branch</span><p class="mono">raccoon/t114-time-zone</p></div><div><span class="s g">Tests</span><p>22 of 22 passed</p></div></div><p class="s g">As reported by OpenClaw. Open Raccoon doesn't check it.</p>`}</section></div>
+<div class="col"><section class="panel"><h4>Run</h4><div class="pair"><div><span class="s g">Session</span><p class="mono">raccoon:T-114</p></div><div><span class="s g">Work token</span><p class="mono">wt_…8f2, run 2</p></div><div><span class="s g">Last update</span><p>3 min ago</p></div><div><span class="s g">Marked stuck after</span><p>20 min silent</p></div></div></section>
+<section class="panel"><div><h4>Notes to OpenClaw</h4><span class="s g">Sent with "Send back", in the same session.</span></div>${S.msgs.map(m=>`<div class="msg ${m[0]=='You'?'me':''}"><b>${m[0]}</b>${esc(m[1])}</div>`).join('')}<form id="chat" class="col"><textarea id="cmd" rows="3" aria-label="Your note" placeholder="Use the date library already in the project"></textarea><button class="b p">Send back with note</button></form></section></div></div>`,
+sources:()=>{const c=src[S.src],k='s'+S.src;return`<div class="top"><div><h3>Sources</h3><p class="g">Which steps wait for you. A source appears the first time OpenClaw proposes from it.</p></div></div><div class="two side"><div class="col" style="gap:8px">${src.map((s,i)=>`<button class="pick" data-set="src" data-i="${i}" aria-pressed="${S.src==i}"><span class="m"><b>${s.n}</b><span class="s g">${s.k}</span></span><span class="s g">${s.d}</span></button>`).join('')}</div>
+<section class="panel"><h4 style="font-size:19px">${c.n}</h4><p class="s g">${S.src==2?'Tasks you send with create_task.':'Its schedule and intake prompt live in an OpenClaw job.'}</p><label class="f"><span>Final action, sent to OpenClaw</span><select id="final"><option>Open a pull request</option><option>Comment on the source</option><option>Write a report</option></select></label>
+<div>${box(k+'s','Ask me before work starts',c.s,'Off: approved tasks go straight to the stack.')}${box(k+'f','Ask me before the final action',c.f,'Off: OpenClaw finishes as soon as the result is ready.')}</div>
+<div class="eg pair"><div><span class="s g">Found</span><p>${esc(c.a)}</p></div><div><span class="s g">Becomes</span><p><b>${c.b}</b></p></div></div><div class="row"><button class="b p" data-say="Source saved">Save</button></div></section></div>`},
+settings:()=>`<div class="top"><div><h3>Settings</h3><p class="g">How Open Raccoon and OpenClaw reach each other</p></div></div><div class="two"><section class="panel"><h4>OpenClaw</h4><label class="f"><span>Webhook URL</span><input id="hook" value="http://openclaw:18789/hooks/agent"></label><label class="f"><span>Hook token</span><input id="htok" type="password" autocomplete="off" placeholder="Saved. Type to replace it."></label><div class="eg"><span class="s g">Give OpenClaw this MCP address</span><p class="mono">http://raccoon:8000/mcp</p><p class="s g">It signs in with OAuth on first use.</p></div><div class="row"><button class="b p" data-say="Settings saved">Save</button><button class="b" data-say="OpenClaw answered in 1.2 s">Test webhook</button></div></section>
+<div class="col"><section class="panel"><h4>Connection</h4><div class="pair"><div><span class="s g">MCP client</span><p>openclaw-main</p></div><div><span class="s g">Last call</span><p>1 min ago</p></div></div></section><section class="panel"><h4>Limits</h4><div class="pair"><label class="f"><span>Tasks at once</span><select id="slots"><option>1</option><option>2</option><option>3</option></select></label><label class="f"><span>Stuck after</span><select id="stuck"><option>20 min without updates</option><option>10 min</option><option>60 min</option></select></label></div><p class="s g">Stuck tasks are never retried automatically.</p></section></div></div>`};
+const draw=()=>{const cur=S.v=='task'?'board':S.v;
+ $('nav').innerHTML='<div class="brand"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#C9D2DA" d="M4 9.5 3.2 3.2 8.2 6.1Q12 4.6 15.8 6.1L20.8 3.2 20 9.5Q22.2 13.6 18.2 17.3 15.4 20.2 12 20.2 8.6 20.2 5.8 17.3 1.8 13.6 4 9.5Z"/><path fill="#17202A" d="M4.7 7.3 4.2 4.6 6.9 6.2ZM19.3 7.3 19.8 4.6 17.1 6.2ZM4.6 10.6Q8 8.3 11.2 10.5L12 11 12.8 10.5Q16 8.3 19.4 10.6 18.4 13.9 15.6 13.4 13.6 13 12 12.3 10.4 13 8.4 13.4 5.6 13.9 4.6 10.6Z"/><circle fill="#fff" cx="8.1" cy="11" r="1.05"/><circle fill="#fff" cx="15.9" cy="11" r="1.05"/><ellipse fill="#fff" cx="12" cy="16.3" rx="3.1" ry="2.5"/><ellipse fill="#17202A" cx="12" cy="14.9" rx="1.25" ry=".85"/></svg><span class="t">Open Raccoon</span></div>'+['board','sources','settings'].map(v=>`<button data-go="${v}" ${cur==v?'aria-current="page"':''}>${v[0].toUpperCase()+v.slice(1)}${v=='board'&&wait()?`<span class="n">${wait()}</span>`:''}</button>`).join('')+'<div class="engine"><b>OpenClaw</b>Connected<b style="margin-top:10px">Slots</b>1 of 1 working</div>';
+ $('view').innerHTML=V[S.v]()};
+let tm;const say=t=>{$('say').textContent=t;clearTimeout(tm);tm=setTimeout(()=>$('say').textContent='',2600)};
+$('app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go){S.v=d.go;S.tab=0}else if(d.set)S[d.set]=+d.i;else if(d.tab)S.tab=+d.tab;
+ else if(d.ok){const[p]=S.back.splice(+d.ok,1);S.q.push(p);say('Approved. Added to the stack.')}else if(d.no){S.back.splice(+d.no,1);say('Rejected. OpenClaw will not propose it again.')}
+ else if(d.up){const i=+d.up;[S.q[i-1],S.q[i]]=[S.q[i],S.q[i-1]]}else{if(d.say)say(d.say);return}
+ draw();if(d.go)document.querySelector(`#nav [data-go="${S.v=='task'?'board':S.v}"]`).focus({preventScroll:true})});
+$('app').addEventListener('change',e=>{const d=e.target.dataset;if(d.ck)S.off[d.ck]=e.target.checked});
+$('app').addEventListener('submit',e=>{e.preventDefault();const i=$(e.target.id=='add'?'new':'cmd'),t=i.value.trim();if(!t)return;
+ if(e.target.id=='add')S.q.push({id:'T-127',t,f:'Manual',r:'agenda-api'});else{S.msgs.push(['You',t]);say('Sent to session raccoon:T-114. Back to Working.')}draw()});
+const h=self.claude?.hot;h?.snapshot?.(()=>S);const boot=d=>{if(d?.v&&V[d.v])S=d;draw()};h?.ready?h.ready(boot):boot(h?.data);
+}
+</script>
+</body>
+</html>
