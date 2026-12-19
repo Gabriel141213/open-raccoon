@@ -132,3 +132,7 @@ cd frontend && npm run dev                    # UI on :5173, proxies /api to :80
 
 `scripts/fake_openclaw.py` stands in for the Gateway: it accepts the webhook and answers through the MCP
 tools. `python scripts/fake_openclaw.py propose "Title"` proposes a task like the intake job would.
+
+## Contribute
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately: [SECURITY.md](SECURITY.md).
